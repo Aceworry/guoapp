@@ -42,7 +42,7 @@ func TestNativeCoverDecryptsAndPersistsAcrossRestart(t *testing.T) {
 	var calls atomic.Int32
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls.Add(1)
-		if r.URL.RawQuery != "signature=%2F%2b%3D&auth_key=fixture" || r.Header.Get("Referer") != "https://huangguoai.com/" || r.Header.Get("User-Agent") == "" {
+		if r.URL.RawQuery != "signature=%2F%2b%3D&auth_key=fixture" || r.Header.Get("Referer") != huangguoAIDefaultMirrors[0]+"/" || r.Header.Get("User-Agent") == "" {
 			t.Error("cover request changed its signed URL or lost source headers")
 		}
 		w.Write(encrypted)
@@ -149,7 +149,7 @@ func TestNativeCoverRedirectAndBoundedDiskCache(t *testing.T) {
 	var calls atomic.Int32
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls.Add(1)
-		if r.Header.Get("Referer") != "https://huangguoai.com/" {
+		if r.Header.Get("Referer") != huangguoAIDefaultMirrors[0]+"/" {
 			t.Error("redirect lost the source referer")
 		}
 		if r.URL.Path == "/redirect" {
@@ -183,7 +183,7 @@ func TestNativeCatalogCacheFreshnessPagingAndRefresh(t *testing.T) {
 	var calls atomic.Int32
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls.Add(1)
-		if r.URL.Path != "/api/videos/category/ai-duanju" {
+		if r.URL.Path != "/api/videos" {
 			t.Error("test must only request synthetic catalog metadata", r.URL.Path)
 			w.WriteHeader(http.StatusNotFound)
 			return
@@ -197,7 +197,7 @@ func TestNativeCatalogCacheFreshnessPagingAndRefresh(t *testing.T) {
 		for index := range count {
 			rows = append(rows, map[string]any{"id": strconv.Itoa(page*100 + index), "title": fmt.Sprintf("合成剧集%d", page*100+index), "cover": "https://example.test/synthetic-cover"})
 		}
-		json.NewEncoder(w).Encode(map[string]any{"data": rows})
+		json.NewEncoder(w).Encode(map[string]any{"status": 1, "data": map[string]any{"items": rows, "has_more": count >= 24}})
 	}))
 	defer upstream.Close()
 	directory := t.TempDir()
@@ -243,10 +243,10 @@ func TestNativeCatalogCacheFreshnessPagingAndRefresh(t *testing.T) {
 	}
 }
 
-func TestNativeCatalogCacheMigratesAndKeepsHongguoCursorItems(t *testing.T) {
+func TestNativeCatalogCacheMigratesAndKeepsCursorItems(t *testing.T) {
 	directory := t.TempDir()
-	old := nativeDrama{ID: "hongguo:101", Title: "原有合成记录"}
-	legacy, _ := json.Marshal(map[string][]nativeDrama{sourceHongguo: {old}})
+	old := nativeDrama{ID: "maoguo:101", Title: "原有合成记录"}
+	legacy, _ := json.Marshal(map[string][]nativeDrama{sourceMaoguo: {old}})
 	if err := os.WriteFile(filepath.Join(directory, "catalogs.json"), legacy, 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -254,17 +254,17 @@ func TestNativeCatalogCacheMigratesAndKeepsHongguoCursorItems(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cached := engine.nativeCached(sourceHongguo); len(cached.Items) != 1 || cached.Fresh {
+	if cached := engine.nativeCached(sourceMaoguo); len(cached.Items) != 1 || cached.Fresh {
 		t.Fatal("legacy data was lost or marked as freshly fetched", cached)
 	}
-	engine.catalogStates[sourceHongguo] = nativeCatalogState{Page: 4, HasMore: true}
-	result := nativeCatalogResult{Items: []nativeDrama{{ID: "hongguo:102", Title: "新的合成记录"}}, Page: 1, HasMore: true}
-	engine.saveCatalogCache(sourceHongguo, &result)
-	if result.Page != 4 || len(result.Items) != 2 || result.Items[0].ID != "hongguo:102" || result.Items[1].ID != old.ID {
+	engine.catalogStates[sourceMaoguo] = nativeCatalogState{Page: 4, HasMore: true}
+	result := nativeCatalogResult{Items: []nativeDrama{{ID: "maoguo:102", Title: "新的合成记录"}}, Page: 1, HasMore: true}
+	engine.saveCatalogCache(sourceMaoguo, &result)
+	if result.Page != 4 || len(result.Items) != 2 || result.Items[0].ID != "maoguo:102" || result.Items[1].ID != old.ID {
 		t.Fatal("refresh lost catalog items preceding the saved feed cursor", result)
 	}
 	restarted, err := newNativeEngine(directory)
-	if err != nil || !restarted.nativeCached(sourceHongguo).Fresh {
+	if err != nil || !restarted.nativeCached(sourceMaoguo).Fresh {
 		t.Fatal("upgraded cache could not be reopened", err)
 	}
 }

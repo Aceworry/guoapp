@@ -25,9 +25,10 @@ func TestNativeCategoryPaginationStaysIndependent(t *testing.T) {
 		for index := range rows {
 			rows[index] = map[string]any{"id": fmt.Sprintf("%s-%s-%d", category, page, index), "title": "合成分类剧集"}
 		}
-		body, _ := json.Marshal(map[string]any{"data": rows})
+		body, _ := json.Marshal(map[string]any{"status": 1, "data": map[string]any{"items": rows, "has_more": count >= 24}})
 		return sourceFixtureResponse(request, 200, string(body)), nil
 	})
+	engine.downloader.cfg.HuangguoAIURL = "https://mirror.example.test"
 	for _, input := range []nativeInput{
 		{Source: sourceHuangguoAI, Category: "ai-duanju", Page: 1},
 		{Source: sourceHuangguoAI, Category: "ai-duanju", Page: 2},
@@ -62,7 +63,7 @@ func TestNativeCategoryDiscoveryUsesSourceLinks(t *testing.T) {
 	if len(categories) != 2 || categories[0].ID != "2" || categories[0].Name != "合成分类甲" || categories[1].ID != "5" {
 		t.Fatal("category discovery included unrelated navigation", categories)
 	}
-	for _, source := range []string{sourceHongguo, sourceHuangdou, sourceHuangguoAI, sourceHuangguoVideo, sourceCloudFront} {
+	for _, source := range []string{sourceMaoguo, sourceHuangju, sourceHuangguoAI, sourceHuangguoVideo, sourceCloudFront} {
 		if validNativeCategory(source, "../other|source") {
 			t.Fatal("invalid category entered a cache namespace")
 		}

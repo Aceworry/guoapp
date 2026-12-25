@@ -17,7 +17,6 @@ import 'widgets.dart';
 import 'sources_screen.dart';
 import 'episode_browser.dart';
 import 'follow_state.dart';
-import 'hongguo_series.dart';
 
 class DetailScreen extends StatefulWidget {
   const DetailScreen({
@@ -240,8 +239,7 @@ class _DetailScreenState extends State<DetailScreen> {
         !widget.store.allowsSource(detail.drama.source)) {
       return;
     }
-    if (detail.episodes[index].vip &&
-        detail.drama.source != SourceSite.dsd.id) {
+    if (detail.episodes[index].vip) {
       final accepted = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
@@ -288,31 +286,6 @@ class _DetailScreenState extends State<DetailScreen> {
     if (mounted) {
       setState(() {});
     }
-  }
-
-  Future<void> _openSeriesDrama(Drama drama) async {
-    if (_profileEpoch != widget.store.profileEpoch ||
-        drama.id == (_detail?.drama.id ?? widget.drama.id)) {
-      return;
-    }
-    final anchor = _detail?.drama ?? widget.drama;
-    if (widget.store.following(anchor.id)?.seriesSeasons[drama.id]?.read ==
-        false) {
-      await saveUserChange(
-        context,
-        () => widget.store.markSeriesSeasonRead(anchor.id, drama.id),
-      );
-      if (!mounted) return;
-    }
-    await Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(
-        builder: (_) => DetailScreen(
-          drama: drama,
-          repository: widget.repository,
-          store: widget.store,
-        ),
-      ),
-    );
   }
 
   @override
@@ -690,18 +663,6 @@ class _DetailScreenState extends State<DetailScreen> {
                         style: TextStyle(color: colors.onSurfaceVariant),
                       ),
                     ),
-                  if (drama.source == 'huangdou')
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text(
-                        drama.vipStatus == null
-                            ? 'VIP 状态待补齐'
-                            : drama.vip
-                            ? 'VIP 内容'
-                            : '免费内容',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ),
                 ],
               ),
             ),
@@ -781,62 +742,7 @@ class _DetailScreenState extends State<DetailScreen> {
     );
   }
 
-  Widget _seriesSelector(Drama drama) {
-    final entries = hongguoSeriesEntries(
-      drama,
-      widget.store.seriesDramasFor(drama),
-    );
-    if (entries.isEmpty) return const SizedBox.shrink();
-    final colors = Theme.of(context).colorScheme;
-    final notices = widget.store.following(drama.id)?.seriesSeasons ?? const {};
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('相关推荐', style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final entry in entries)
-                ChoiceChip(
-                  key: ValueKey('series-${entry.drama.id}'),
-                  label: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 260),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            '${entry.label} · ${entry.drama.title}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        if (notices[entry.drama.id]?.read == false) ...[
-                          const SizedBox(width: 6),
-                          Icon(
-                            Icons.fiber_new_rounded,
-                            size: 18,
-                            color: colors.primary,
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  selected: entry.drama.id == drama.id,
-                  onSelected: entry.drama.id == drama.id
-                      ? null
-                      : (_) => _openSeriesDrama(entry.drama),
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _seriesSelector(Drama drama) => const SizedBox.shrink();
 
   Widget _followingControls(Drama drama) {
     final state = widget.store.following(drama.id);

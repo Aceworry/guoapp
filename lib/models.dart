@@ -1,32 +1,19 @@
 import 'dart:convert';
 
-import 'app_build.dart';
-
 class SourceSite {
   const SourceSite(this.id, this.name, this.description);
   final String id;
   final String name;
   final String description;
-  bool get onlineSearch => id == 'hongguo' || pagedSearch;
-  bool get pagedSearch =>
-      id == 'huangju' ||
-      id == 'yeguo' ||
-      id == 'dsd' ||
-      id == 'sorani' ||
-      id == 'guipian' ||
-      id == 'hanxiaoquan' ||
-      duanjuPaged;
-  bool get duanjuPaged => const {
-    'yaguo',
-    'guanguo',
-    'huaguo',
-    'niuguo',
-    'wangguo',
-    'faguo',
-    'piguo',
-    'wuguo',
-  }.contains(id);
-  bool get searchSuggestions => id == 'hongguo';
+  bool get onlineSearch =>
+      id == 'maoguo' ||
+      id == 'fanguo' ||
+      id == 'heguo' ||
+      id == 'xingguo' ||
+      pagedSearch;
+  bool get pagedSearch => id == 'huangju';
+  bool get duanjuPaged => false;
+  bool get searchSuggestions => false;
   String get groupId => switch (id) {
     'huangguo-video' || 'huangguoai' || 'cloudfront' => 'huangguo',
     _ => id,
@@ -39,62 +26,25 @@ class SourceSite {
     _ => name,
   };
 
-  static const hongguo = SourceSite('hongguo', '红果', '短剧 · 漫剧 · AI 剧');
-  static const dsd = SourceSite('dsd', '帝果', '分类视频 · 在线搜索');
-  static const sorani = SourceSite('sorani', '青空', '番剧 · 剧场动画 · 特摄');
-  static const guipian = SourceSite('guipian', '鬼片', '鬼片 · 电视剧 · 动漫');
-  static const hanxiaoquan = SourceSite(
-    'hanxiaoquan',
-    '韩小圈',
-    '韩剧 · 韩国电影 · 综艺动漫',
-  );
-  static const duanjuValues = [
-    SourceSite('yaguo', '芽果', '星芽短剧 · 登录接口'),
-    SourceSite('maoguo', '猫果', '七猫短剧 · 签名接口'),
-    SourceSite('fanguo', '饭果', '西饭短剧 · 搜索接口'),
-    SourceSite('guanguo', '观果', '围观短剧 · 分类接口'),
-    SourceSite('heguo', '河果', '河马剧场 · 网页接口'),
-    SourceSite('xingguo', '星果', '星星短剧 · 连载接口'),
-    SourceSite('huaguo', '花果', '花生短剧 · 网页目录'),
-    SourceSite('niuguo', '牛果', '牛牛短剧 · 分类接口'),
-    SourceSite('wangguo', '网果', '短剧网站 · 网页目录'),
-    SourceSite('faguo', '发果', '168 短剧 · 网页目录'),
-    SourceSite('piguo', '皮果', 'PTT 短剧 · 网页目录'),
-    SourceSite('wuguo', '伍果', '五五短剧 · 网页目录'),
-  ];
+  static const maoguo = SourceSite('maoguo', '猫果', '七猫短剧 · 在线搜索');
+  static const fanguo = SourceSite('fanguo', '饭果', '西饭短剧 · 在线搜索');
+  static const heguo = SourceSite('heguo', '河果', '河马剧场 · 在线搜索');
+  static const xingguo = SourceSite('xingguo', '星果', '星星短剧 · 在线搜索');
+  static const defaultSite = maoguo;
+  static const duanjuValues = [maoguo, fanguo, heguo, xingguo];
   static const knownValues = [
-    hongguo,
-    SourceSite('huangdou', '黄豆', '精选短剧'),
+    ...duanjuValues,
     SourceSite('huangju', '剧果', '热门 · 最新 · 分类短剧'),
-    SourceSite('yeguo', '野果', '分类短剧 · 在线搜索'),
-    dsd,
     SourceSite('huangguo-video', '黄果视频', '视频剧集'),
     SourceSite('huangguoai', '黄果 AI', 'AI 短剧'),
     SourceSite('cloudfront', '黄果旧版', '旧 API 剧库'),
-    sorani,
-    guipian,
-    hanxiaoquan,
-    ...duanjuValues,
   ];
-  static const allValues = [
-    hongguo,
-    SourceSite('huangdou', '黄豆', '精选短剧'),
-    SourceSite('huangju', '剧果', '热门 · 最新 · 分类短剧'),
-    SourceSite('yeguo', '野果', '分类短剧 · 在线搜索'),
-    dsd,
-    SourceSite('huangguo-video', '黄果视频', '视频剧集'),
-    SourceSite('huangguoai', '黄果 AI', 'AI 短剧'),
-    SourceSite('cloudfront', '黄果旧版', '旧 API 剧库'),
-    sorani,
-    guipian,
-    hanxiaoquan,
-    ...duanjuValues,
-  ];
-  static const values = allSourcesEnabled ? knownValues : [hongguo];
+  static const allValues = knownValues;
+  static const values = knownValues;
   static bool isAvailable(String id) => values.any((site) => site.id == id);
   static bool isKnown(String id) => allValues.any((site) => site.id == id);
   static SourceSite byId(String id) =>
-      allValues.firstWhere((site) => site.id == id, orElse: () => hongguo);
+      allValues.firstWhere((site) => site.id == id, orElse: () => defaultSite);
 }
 
 class SourceGroup {
@@ -171,7 +121,7 @@ class Drama {
 
   factory Drama.fromJson(Map<String, dynamic> json) => Drama(
     id: json['id'] as String? ?? '',
-    source: json['source'] as String? ?? 'hongguo',
+    source: json['source'] as String? ?? SourceSite.defaultSite.id,
     sourceId: json['sourceId'] as String? ?? '',
     title: json['title'] as String? ?? '短剧',
     description: json['description'] as String? ?? '',
@@ -180,9 +130,7 @@ class Drama {
     category: json['category'] as String? ?? '',
     vip: json['vip'] == true
         ? true
-        : json['vip'] == false &&
-              (json['source'] != 'huangdou' ||
-                  intValue(json['metadataSchema']) >= 1)
+        : json['vip'] == false
         ? false
         : null,
     heat: json['heat']?.toString() ?? '',

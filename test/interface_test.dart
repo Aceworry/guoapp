@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:duanju_app/app_theme.dart';
-import 'package:duanju_app/app_build.dart';
 import 'package:duanju_app/core_bridge.dart';
 import 'package:duanju_app/downloads_screen.dart';
 import 'package:duanju_app/local_store.dart';
@@ -72,7 +71,7 @@ void main() {
         if (fails) {
           pending.completeError(AppFailure('合成更新失败'));
         } else {
-          pending.complete(CatalogPage(repository.dramas('hongguo')));
+          pending.complete(CatalogPage(repository.dramas('maoguo')));
         }
         await tester.pumpAndSettle();
         expect(tester.widget<RotationTransition>(rotation).turns.value, 0);
@@ -84,7 +83,7 @@ void main() {
     },
   );
 
-  testWidgets('only Huangdou exposes and applies the persistent VIP filter', (
+  testWidgets('active sources switch cleanly without retired VIP filter', (
     tester,
   ) async {
     viewport(tester, const Size(390, 844));
@@ -102,31 +101,10 @@ void main() {
 
     for (final group in SourceGroup.fromSources(SourceSite.values)) {
       await select(group.name);
-      if (group.id == 'huangdou') {
-        expect(find.text('会员合成剧'), findsNothing);
-        await tester.tap(find.byTooltip('VIP：隐藏'));
-        await tester.pumpAndSettle();
-        expect(find.text('会员合成剧'), findsOneWidget);
-      } else {
-        expect(find.byTooltip('VIP：隐藏'), findsNothing);
-        expect(find.byTooltip('VIP：显示'), findsNothing);
-        expect(find.text('会员合成剧'), findsWidgets);
-      }
+      expect(find.byTooltip('VIP：隐藏'), findsNothing);
+      expect(find.byTooltip('VIP：显示'), findsNothing);
+      expect(find.text('会员合成剧'), findsWidgets);
     }
-    if (!allSourcesEnabled) {
-      for (final source in SourceSite.knownValues.skip(1)) {
-        expect(find.widgetWithText(ChoiceChip, source.name), findsNothing);
-      }
-      return;
-    }
-    await select('黄豆');
-    expect(find.byTooltip('VIP：显示'), findsOneWidget);
-    await tester.tap(find.byTooltip('VIP：显示'));
-    await tester.pumpAndSettle();
-    expect(store.hideVip, isTrue);
-    await select('红果');
-    expect(find.text('会员合成剧'), findsOneWidget);
-    expect(find.textContaining('VIP：'), findsNothing);
   });
 
   for (final layout in [
@@ -141,7 +119,7 @@ void main() {
       viewport(tester, layout.$1, layout.$2);
       final repository = InterfaceRepository();
       final store = await localStore();
-      for (final drama in repository.dramas('hongguo')) {
+      for (final drama in repository.dramas('maoguo')) {
         await store.toggleFavorite(drama);
         await store.saveWatch(
           WatchEntry(

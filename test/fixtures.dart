@@ -9,15 +9,15 @@ class FixtureRepository extends AppRepository {
   final forced = <bool>[];
   final cachedPages = <String, CatalogPage>{};
   static const free = Drama(
-    id: 'hongguo:100',
-    source: 'hongguo',
+    id: 'maoguo:100',
+    source: 'maoguo',
     title: '测试短剧',
     episodes: 2,
     category: '合成数据',
   );
   static const vip = Drama(
-    id: 'huangdou:200',
-    source: 'huangdou',
+    id: 'fanguo:200',
+    source: 'fanguo',
     title: '会员测试剧',
     episodes: 4,
     vip: true,

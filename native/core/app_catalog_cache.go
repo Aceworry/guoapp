@@ -19,12 +19,10 @@ type nativeCatalogState struct {
 }
 
 type nativeCatalogDisk struct {
-	Version         int                                  `json:"version"`
-	Catalogs        map[string][]nativeDrama             `json:"catalogs"`
-	States          map[string]nativeCatalogState        `json:"states"`
-	Categories      map[string][]nativeCategory          `json:"categories,omitempty"`
-	HongguoApp      *hongguoCatalogState                 `json:"hongguoApp,omitempty"`
-	Recommendations map[string]nativeRecommendationState `json:"recommendations,omitempty"`
+	Version    int                           `json:"version"`
+	Catalogs   map[string][]nativeDrama      `json:"catalogs"`
+	States     map[string]nativeCatalogState `json:"states"`
+	Categories map[string][]nativeCategory   `json:"categories,omitempty"`
 }
 
 func (engine *nativeEngine) loadCatalogCache() {
@@ -51,19 +49,6 @@ func (engine *nativeEngine) loadCatalogCache() {
 			engine.catalogStates = disk.States
 		}
 		engine.categoryOptions = disk.Categories
-		engine.recommendations = make(map[string]nativeRecommendationState)
-		for genre, state := range disk.Recommendations {
-			if genre == state.Query.Genre && state.Query.validate() == nil && state.Page > 0 {
-				engine.recommendations[genre] = state
-			}
-		}
-		engine.hongguoCatalog = cloneHongguoCatalogState(disk.HongguoApp)
-		if engine.downloader != nil {
-			engine.downloader.restoreHongguoCatalog(disk.HongguoApp)
-			if disk.HongguoApp != nil {
-				engine.hongguoCatalog = engine.downloader.hongguoCatalogSnapshot()
-			}
-		}
 		return
 	}
 	var legacy map[string][]nativeDrama
@@ -78,9 +63,6 @@ func (engine *nativeEngine) loadCatalogCache() {
 }
 
 func migrateNativeDrama(drama nativeDrama) nativeDrama {
-	if drama.MetadataSchema == 0 && drama.Source == sourceHuangdou && drama.VIP != nil && !*drama.VIP {
-		drama.VIP = nil
-	}
 	drama.MetadataSchema = 1
 	return drama
 }
@@ -207,7 +189,7 @@ func (engine *nativeEngine) saveCatalogCache(source string, result *nativeCatalo
 			}
 			result.Items = items
 			result.Page = max(1, state.Page)
-			if source != sourceHongguo && state.Page > 1 {
+			if state.Page > 1 {
 				result.HasMore = state.HasMore
 			}
 		}
@@ -218,9 +200,6 @@ func (engine *nativeEngine) saveCatalogCache(source string, result *nativeCatalo
 		}
 	}
 	engine.catalogs[source] = items
-	if result.hongguo != nil {
-		engine.hongguoCatalog = cloneHongguoCatalogState(result.hongguo)
-	}
 	if result.Warning != "" {
 		result.Page = max(1, state.Page)
 		result.HasMore = true
@@ -245,7 +224,7 @@ func (engine *nativeEngine) saveCatalogCache(source string, result *nativeCatalo
 }
 
 func (engine *nativeEngine) writeCatalogDiskLocked() error {
-	body, err := json.Marshal(nativeCatalogDisk{Version: 3, Catalogs: engine.catalogs, States: engine.catalogStates, Categories: engine.categoryOptions, HongguoApp: engine.hongguoCatalog, Recommendations: engine.recommendations})
+	body, err := json.Marshal(nativeCatalogDisk{Version: 3, Catalogs: engine.catalogs, States: engine.catalogStates, Categories: engine.categoryOptions})
 	if err == nil && len(body) > nativeCatalogMaxBytes {
 		err = errNativeCatalogLimit
 	}

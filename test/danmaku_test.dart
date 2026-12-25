@@ -367,7 +367,7 @@ void main() {
       final backup = await store.exportBackup();
       await store.saveProfile(
         name: '访客',
-        sources: ['hongguo'],
+        sources: ['maoguo'],
         download: false,
       );
       final visitor = store.profiles.firstWhere((profile) => !profile.admin);

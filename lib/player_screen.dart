@@ -356,8 +356,7 @@ class _PlayerScreenState extends State<PlayerScreen>
     }
     if (!_closed &&
         (widget.store.profileEpoch != _profileEpoch ||
-            widget.store.locked ||
-            !widget.store.allowsSource('hongguo'))) {
+            widget.store.locked)) {
       _danmaku.setPlan(null);
     }
   }
@@ -699,7 +698,7 @@ class _PlayerScreenState extends State<PlayerScreen>
           _openedIndex == _index &&
           widget.store.profileEpoch == _profileEpoch &&
           !widget.store.locked &&
-          widget.store.allowsSource('hongguo'),
+          false,
       discontinuity: discontinuity,
     );
   }
@@ -1192,15 +1191,6 @@ class _PlayerScreenState extends State<PlayerScreen>
     }
   }
 
-  Future<void> _toggleDanmaku() async {
-    if (widget.detail.drama.source != 'hongguo') return;
-    try {
-      await _setPreferences(_preferences.copyWith(danmaku: !_danmakuEnabled));
-    } catch (_) {
-      _notice('弹幕偏好未能保存，请重试');
-    }
-  }
-
   Future<void> _retryDanmakuFromControls() async {
     try {
       _danmaku.retry();
@@ -1272,7 +1262,7 @@ class _PlayerScreenState extends State<PlayerScreen>
               mobile: _mobile,
               onEpisode: (index) => Navigator.pop(menuContext, index),
               onPreferences: _setPreferences,
-              showDanmaku: widget.detail.drama.source == 'hongguo',
+              showDanmaku: false,
               danmakuStatus: _danmaku.status,
               onRetryDanmaku: _danmaku.canRetry ? _danmaku.retry : null,
               preloadStatus: _preloader.status,
@@ -1372,7 +1362,7 @@ class _PlayerScreenState extends State<PlayerScreen>
               onFavorite: _toggleFavorite,
               autoAdvance: _autoAdvance,
               danmaku: _danmakuEnabled,
-              showDanmaku: widget.detail.drama.source == 'hongguo',
+              showDanmaku: false,
               danmakuStatus: _danmaku.status,
               onRetryDanmaku: _danmaku.canRetry ? _danmaku.retry : null,
               preload: _preloadEnabled,
@@ -1645,15 +1635,13 @@ class _PlayerScreenState extends State<PlayerScreen>
             onSeek: _seekTo,
             speed: _speed,
             qualityLabel: _qualityLabel,
-            showDanmaku: widget.detail.drama.source == 'hongguo',
+            showDanmaku: false,
             danmakuEnabled: _danmakuEnabled,
             danmakuStatus: _danmaku.status,
             onEpisodes: () => _openPanel(PlayerMenuSection.episodes),
             onSpeed: () => _openPanel(PlayerMenuSection.speed),
             onQuality: () => _openPanel(PlayerMenuSection.quality),
-            onDanmaku: widget.detail.drama.source == 'hongguo'
-                ? _toggleDanmaku
-                : null,
+            onDanmaku: null,
             onRetryDanmaku: _danmaku.canRetry
                 ? _retryDanmakuFromControls
                 : null,

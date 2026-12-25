@@ -67,7 +67,7 @@ func TestHuangguoMediaUsesBrowserSessionPageRefererAndPreviewToken(t *testing.T)
 	d.proxyRouter = &proxyRouter{}
 	d.client.Transport = newHuangguoBrowserTransport(http.DefaultTransport, d)
 	t.Cleanup(d.client.CloseIdleConnections)
-	task := Task{DramaID: "huangguo-video:video/fixture", Chapter: Chapter{ID: "fixture", Source: sourceHuangguoVideo, PageURL: "https://huangguo.video/video/fixture"}, Index: 1}
+	task := Task{DramaID: "huangguo-video:video/fixture", Chapter: Chapter{ID: "fixture", Source: sourceHuangguoVideo, PageURL: "https://huangguoai.world/video/fixture"}, Index: 1}
 	media, err := d.resolveProviderMedia(context.Background(), task)
 	if err != nil || media.Referer != server.URL+"/video/fixture" || media.URL != server.URL+"/master.m3u8?signature=a%2Fb" {
 		t.Fatal("media resolve failed", err, media.URL, media.Referer)
@@ -133,9 +133,9 @@ func TestHuangguoPreviewTokenRefreshIsBoundedAndScoped(t *testing.T) {
 		}
 		return nil, errors.New("unexpected resource")
 	})
-	for _, host := range []string{"huangguo.video", "other.example"} {
+	for _, host := range []string{"huangguoai.world", "other.example"} {
 		request, _ := http.NewRequest(http.MethodGet, "https://"+host+"/api/hls_key/test", nil)
-		request.Header.Set("Referer", "https://huangguo.video/video/fixture")
+		request.Header.Set("Referer", "https://huangguoai.world/video/fixture")
 		response, err := d.doMediaRequest(request)
 		if err != nil {
 			t.Fatal(err)
@@ -213,7 +213,7 @@ func TestLegacyDiscoverySkipsFailedHost(t *testing.T) {
 
 func TestVideoEpisodeParsingPrefersNumberedLinksOverStartButton(t *testing.T) {
 	body := `<a href="/video/two">开始观看</a><a href="/video/one"><p>第1集</p></a><a href="/video/two"><p>第2集</p></a>`
-	episodes := parseHuangguoVideoEpisodes(body, "https://huangguo.video/series/synthetic")
+	episodes := parseHuangguoVideoEpisodes(body, "https://huangguoai.world/series/synthetic")
 	if len(episodes) != 2 || episodes[0].Key != "video/one" || episodes[1].Index != 2 {
 		t.Fatal("start button replaced an episode", episodes)
 	}

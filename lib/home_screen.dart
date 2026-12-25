@@ -109,8 +109,6 @@ class _HomeScreenState extends State<HomeScreen> {
       _showRecommendations ? _recommendationCategory : _category;
   List<CatalogCategory> get _displayCategories => [
     CatalogCategory.all,
-    if (_group.id == 'hongguo')
-      const CatalogCategory(_recommendationCategory, '推荐'),
     ..._categories.where((entry) => entry.id.isNotEmpty),
   ];
 
@@ -235,19 +233,6 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _changeCategory(String category) {
-    if (category == _recommendationCategory && _group.id == 'hongguo') {
-      if (_showRecommendations) return;
-      _pauseCatalog();
-      setState(() {
-        _showRecommendations = true;
-        _selectionMode = false;
-        _selectedDramas.clear();
-        _search.clear();
-        _searchVisible = false;
-        _submittedQuery = '';
-      });
-      return;
-    }
     if (_category == category && !_showRecommendations) return;
     _debounce?.cancel();
     setState(() {
@@ -740,9 +725,8 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  bool get _supportsVipFilter =>
-      _group.sources.any((source) => source.id == 'huangdou');
-  bool get _hideVip => _supportsVipFilter && widget.store.hideVip;
+  bool get _supportsVipFilter => false;
+  bool get _hideVip => false;
 
   List<Drama> get _visible {
     final query = _search.text.trim().toLowerCase();
@@ -751,9 +735,6 @@ class _HomeScreenState extends State<HomeScreen> {
         if (!widget.store.allowsSource(drama.source)) return false;
         if (_category.startsWith('local:') &&
             categoryName(drama.category) != _category.substring(6)) {
-          return false;
-        }
-        if (_hideVip && drama.source == 'huangdou' && drama.vip) {
           return false;
         }
         return _onlineSearch ||

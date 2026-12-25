@@ -32,7 +32,7 @@ class CategoryRepository extends FixtureRepository {
     String source, {
     bool force = false,
   }) async => switch (source) {
-    'hongguo' => const [
+    'maoguo' => const [
       CatalogCategory.all,
       CatalogCategory('short_play', '真人剧'),
       CatalogCategory('comic_series', '漫剧'),
@@ -70,7 +70,7 @@ class CategoryRepository extends FixtureRepository {
           id: '$source:$category:$page',
           source: source,
           title: '$source · ${category.isEmpty ? '全部' : category}',
-          category: source == 'hongguo' ? '异能' : '',
+          category: source == 'maoguo' ? '异能' : '',
         ),
       ],
       page: page,
@@ -80,8 +80,8 @@ class CategoryRepository extends FixtureRepository {
 
   @override
   Future<List<RankingBoard>> rankingBoards() async => const [
-    RankingBoard(id: 'hongguo-hot', source: 'hongguo', name: '总热播榜'),
-    RankingBoard(id: 'hongguo-real', source: 'hongguo', name: '真人剧榜'),
+    RankingBoard(id: 'huangju-hot', source: 'maoguo', name: '总热播榜'),
+    RankingBoard(id: 'huangju-new', source: 'maoguo', name: '真人剧榜'),
   ];
 
   @override
@@ -96,8 +96,8 @@ class CategoryRepository extends FixtureRepository {
         RankingItem(
           (page - 1) * 20 + 1,
           Drama(
-            id: 'hongguo:rank:$board:$page',
-            source: 'hongguo',
+            id: 'maoguo:rank:$board:$page',
+            source: 'maoguo',
             title: '合成榜单第$page页',
           ),
         ),
@@ -112,7 +112,7 @@ void main() {
   Future<LocalStore> mount(
     WidgetTester tester,
     CategoryRepository repository, {
-    String source = 'hongguo',
+    String source = 'maoguo',
     double width = 390,
     double scale = 1,
   }) async {
@@ -209,22 +209,22 @@ void main() {
     'remote content types never hide fine categories from cached pages',
     () async {
       final repository = CategoryRepository();
-      repository.cachedPages['hongguo'] = CatalogPage(const [
+      repository.cachedPages['maoguo'] = CatalogPage(const [
         Drama(
-          id: 'hongguo:old1',
-          source: 'hongguo',
+          id: 'maoguo:old1',
+          source: 'maoguo',
           title: '缓存剧甲',
           category: '都市',
         ),
         Drama(
-          id: 'hongguo:old2',
-          source: 'hongguo',
+          id: 'maoguo:old2',
+          source: 'maoguo',
           title: '缓存剧乙',
           category: '成长',
         ),
       ], page: 7);
       final browser = CatalogBrowser(repository);
-      const group = SourceGroup('hongguo', '红果', [SourceSite.hongguo]);
+      const group = SourceGroup('maoguo', '猫果', [SourceSite.maoguo]);
       await browser.loadCategories(group);
       await browser.load(group, category: 'category:漫剧');
       expect(
@@ -232,7 +232,7 @@ void main() {
         containsAll(['真人剧', '漫剧', 'AI 剧', '都市', '成长', '异能']),
       );
       final local = await browser.load(group, category: 'local:都市');
-      expect(local.items.map((drama) => drama.id), contains('hongguo:old1'));
+      expect(local.items.map((drama) => drama.id), contains('maoguo:old1'));
     },
   );
 
@@ -271,22 +271,22 @@ void main() {
       await mount(tester, repository);
       await tester.tap(find.byKey(const ValueKey('open-rankings')));
       await tester.pumpAndSettle();
-      expect(repository.rankRequests, ['hongguo-hot|1|false']);
+      expect(repository.rankRequests, ['huangju-hot|1|false']);
       expect(find.text('总热播榜'), findsOneWidget);
       await tester.tap(find.text('加载更多'));
       await tester.pumpAndSettle();
       expect(
-        find.byKey(const ValueKey('rank-21-hongguo:rank:hongguo-hot:2')),
+        find.byKey(const ValueKey('rank-21-maoguo:rank:huangju-hot:2')),
         findsOneWidget,
       );
       await tester.tap(find.text('真人剧榜'));
       await tester.pumpAndSettle();
-      expect(repository.rankRequests.last, 'hongguo-real|1|false');
+      expect(repository.rankRequests.last, 'huangju-new|1|false');
       expect(
-        find.byKey(const ValueKey('rank-21-hongguo:rank:hongguo-hot:2')),
+        find.byKey(const ValueKey('rank-21-maoguo:rank:huangju-hot:2')),
         findsNothing,
       );
-      expect(repository.categoryRequests, ['hongguo||1']);
+      expect(repository.categoryRequests, ['maoguo||1']);
       expect(tester.takeException(), isNull);
     },
   );

@@ -322,21 +322,7 @@ class NativeRepository extends AppRepository {
     required int startMs,
     required int durationMs,
   }) async {
-    _authorize('hongguo');
-    if (plan.local || plan.session.isEmpty || plan.danmakuId.isEmpty) {
-      throw AppFailure('本集暂不支持弹幕');
-    }
-    return DanmakuPage.fromJson(
-      await _read('danmaku', {
-        'action': 'danmaku',
-        'playbackSession': plan.session,
-        'startMs': startMs,
-        'durationMs': durationMs,
-      }),
-      episodeId: plan.danmakuId,
-      startMs: startMs,
-      durationMs: durationMs,
-    );
+    throw AppFailure('当前版本已移除弹幕功能');
   }
 
   @override
@@ -352,30 +338,11 @@ class NativeRepository extends AppRepository {
     bool more = false,
     bool force = false,
   }) async {
-    _authorize('hongguo');
-    return CatalogPage.fromJson(
-      await _read('recommendations-$genre', {
-        'action': 'recommendations',
-        'category': genre,
-        'command': more ? 'more' : '',
-        'force': force,
-      }),
-    );
+    throw AppFailure('当前版本已移除红果推荐功能');
   }
 
   @override
-  Future<Drama?> supplementMetadata(Drama drama) async {
-    if (!(drama.source == 'hongguo' && drama.onlineDate.isEmpty ||
-        drama.source == 'huangdou' &&
-            (drama.heat.isEmpty || drama.vipStatus == null))) {
-      return null;
-    }
-    final result = await _read('metadata', {
-      'action': 'metadata',
-      'drama': drama.toJson(),
-    });
-    return Drama.fromJson(Map<String, dynamic>.from(result['drama'] as Map));
-  }
+  Future<Drama?> supplementMetadata(Drama drama) async => null;
 
   @override
   bool get supportsSourceManagement => true;
@@ -461,14 +428,7 @@ class NativeRepository extends AppRepository {
   }
 
   @override
-  Future<List<String>> suggestions(String query) async {
-    _authorize('hongguo');
-    final result = await _read('suggestions', {
-      'action': 'suggestions',
-      'query': query,
-    });
-    return (result['items'] as List? ?? []).whereType<String>().toList();
-  }
+  Future<List<String>> suggestions(String query) async => const [];
 
   @override
   Future<String> downloadDirectory() async {
@@ -537,7 +497,7 @@ class NativeRepository extends AppRepository {
           action == 'cachedRecommendations' ||
           action == 'suggestions' ||
           action == 'danmaku') {
-        _authorize('hongguo');
+        throw AppFailure('当前版本已移除该功能');
       }
       if ({
         'catalog',

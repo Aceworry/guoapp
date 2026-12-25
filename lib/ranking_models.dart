@@ -13,21 +13,10 @@ class RankingBoard {
   final String description;
   String get groupId => SourceSite.byId(source).groupId;
   static String sourceForID(String id) => switch (id) {
-    'hongguo-hot' ||
-    'hongguo-real' ||
-    'hongguo-comic' ||
-    'hongguo-ai' => 'hongguo',
-    'huangdou-all' ||
-    'huangdou-mogai' ||
-    'huangdou-search' ||
-    'huangdou-favorite' ||
-    'huangdou-finish' => 'huangdou',
     'huangguo-hot' ||
     'huangguo-recommend' ||
     'huangguo-potential' => 'huangguoai',
     'huangju-hot' || 'huangju-new' => 'huangju',
-    'yeguo-recommend' => 'yeguo',
-    'dsd-catalog' => 'dsd',
     _ => '',
   };
   factory RankingBoard.fromJson(Map<String, dynamic> json) => RankingBoard(

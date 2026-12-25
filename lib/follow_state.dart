@@ -218,7 +218,8 @@ class SeriesSeasonNotice {
     final id = json['id'], title = json['title'], season = json['season'];
     final unit = json['unit'], read = json['read'];
     if (id is! String ||
-        !id.startsWith('${SourceSite.hongguo.id}:') ||
+        id.isEmpty ||
+        !id.contains(':') ||
         id.length > 512 ||
         title is! String ||
         title.trim().isEmpty ||

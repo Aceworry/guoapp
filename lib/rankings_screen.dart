@@ -178,11 +178,7 @@ class _RankingsScreenState extends State<RankingsScreen> {
           ),
         )
         .where(
-          (item) =>
-              widget.store.allowsSource(item.drama.source) &&
-              !(item.drama.source == 'huangdou' &&
-                  widget.store.hideVip &&
-                  item.drama.vip),
+          (item) => widget.store.allowsSource(item.drama.source),
         )
         .toList();
     return Scaffold(
@@ -282,10 +278,6 @@ class _RankingsScreenState extends State<RankingsScreen> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           const CircularProgressIndicator(),
-                          if (_board?.source == 'hongguo') ...[
-                            const SizedBox(height: 16),
-                            const Text('正在获取榜单，数据未完整返回时会自动重试'),
-                          ],
                         ],
                       ),
                     )

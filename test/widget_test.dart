@@ -1,7 +1,6 @@
 import 'package:duanju_app/local_store.dart';
 import 'package:duanju_app/main.dart';
 import 'package:duanju_app/models.dart';
-import 'package:duanju_app/app_build.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -15,9 +14,7 @@ void main() {
   }
 
   for (final size in [const Size(390, 844), const Size(1280, 800)]) {
-    testWidgets('catalog, VIP filter and fresh details at $size', (
-      tester,
-    ) async {
+    testWidgets('catalog and fresh details at $size', (tester) async {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
@@ -28,23 +25,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byTooltip('VIP：隐藏'), findsNothing);
       expect(find.text('测试短剧'), findsOneWidget);
-      if (allSourcesEnabled) {
-        await tester.tap(find.byKey(const ValueKey('source-switch')));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('黄豆'));
-        await tester.pumpAndSettle();
-        expect(find.text('会员测试剧'), findsNothing);
-        expect(find.byTooltip('VIP：隐藏'), findsOneWidget);
-        await tester.tap(find.byTooltip('VIP：隐藏'));
-        await tester.pumpAndSettle();
-        expect(find.byTooltip('VIP：显示'), findsOneWidget);
-        expect(find.text('会员测试剧'), findsOneWidget);
-        await tester.tap(find.byTooltip('VIP：显示'));
-        await tester.pumpAndSettle();
-      } else {
-        expect(find.text('黄豆'), findsNothing);
-      }
-      expect(find.text('会员测试剧'), findsNothing);
       await tester.tap(find.text('测试短剧'));
       await tester.pumpAndSettle();
       expect(repository.detailCalls, 1);
@@ -98,13 +78,13 @@ void main() {
     tester,
   ) async {
     final repository = FixtureRepository();
-    repository.cachedPages['hongguo'] = CatalogPage(
+    repository.cachedPages['maoguo'] = CatalogPage(
       [
         FixtureRepository.free,
         for (var index = 0; index < 30; index++)
           Drama(
-            id: 'hongguo:cached-$index',
-            source: 'hongguo',
+            id: 'maoguo:cached-$index',
+            source: 'maoguo',
             title: '缓存短剧$index',
             episodes: 1,
             category: '合成数据',
@@ -139,7 +119,7 @@ void main() {
     tester,
   ) async {
     final repository = FixtureRepository()..fail = true;
-    repository.cachedPages['hongguo'] = CatalogPage([FixtureRepository.free]);
+    repository.cachedPages['maoguo'] = CatalogPage([FixtureRepository.free]);
     await tester.pumpWidget(
       DuanjuApp(repository: repository, store: await store()),
     );
@@ -147,7 +127,7 @@ void main() {
     expect(find.text('测试短剧'), findsOneWidget);
     expect(find.text('合成网络错误'), findsNothing);
     expect(find.text('暂时无法加载'), findsNothing);
-    expect(repository.requests, ['hongguo']);
+    expect(repository.requests, ['maoguo']);
     expect(tester.takeException(), isNull);
   });
 

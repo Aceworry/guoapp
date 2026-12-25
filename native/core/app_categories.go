@@ -3,13 +3,11 @@ package core
 import (
 	"context"
 	"errors"
-	"fmt"
 	"html"
 	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
-	"sync"
 )
 
 type nativeCategory struct {
@@ -20,8 +18,6 @@ type nativeCategory struct {
 var nativeAICategories = []nativeCategory{
 	{ID: "ai-duanju", Name: "AI 短剧"},
 	{ID: "ai-manju", Name: "AI 漫剧"},
-	{ID: "ai-huanlian", Name: "AI 换脸"},
-	{ID: "ai-mogai", Name: "AI 魔改"},
 }
 
 func nativeCatalogKey(source, category string) string {
@@ -33,6 +29,8 @@ func nativeCatalogKey(source, category string) string {
 }
 
 func validNativeCategory(source, category string) bool {
+	source = canonicalProviderSource(source)
+	category = strings.TrimSpace(category)
 	if category == "" {
 		return true
 	}
@@ -40,12 +38,6 @@ func validNativeCategory(source, category string) bool {
 		return false
 	}
 	switch source {
-	case sourceHongguo:
-		for _, genre := range hongguoAppGenres {
-			if category == genre.key {
-				return true
-			}
-		}
 	case sourceHuangguoAI:
 		for _, entry := range nativeAICategories {
 			if category == entry.ID {
@@ -59,16 +51,6 @@ func validNativeCategory(source, category string) bool {
 		return strings.TrimSpace(category) == category
 	case sourceHuangju:
 		return category == huangjuNewestCategory || validHuangjuID(category) && !strings.HasPrefix(category, "@")
-	case sourceYeguo:
-		return validYeguoCategory(category)
-	case sourceDSD:
-		return webProviderNumericID.MatchString(category)
-	case sourceSorani:
-		return validSoraniCategory(category)
-	case sourceGuipian:
-		return validGuipianCategory(category)
-	case sourceHanxiaoquan:
-		return validHanxiaoquanCategory(category)
 	}
 	if isDuanjuProviderSource(source) {
 		return validDuanjuCategory(source, category)
@@ -79,16 +61,8 @@ func validNativeCategory(source, category string) bool {
 func (engine *nativeEngine) nativeCategories(ctx context.Context, source string, force bool) ([]nativeCategory, error) {
 	source = canonicalProviderSource(source)
 	all := []nativeCategory{{Name: "全部"}}
-	switch source {
-	case sourceHongguo:
-		for _, genre := range hongguoAppGenres {
-			all = append(all, nativeCategory{ID: genre.key, Name: genre.name})
-		}
-		return all, nil
-	case sourceHuangguoAI:
+	if source == sourceHuangguoAI {
 		return append(all, nativeAICategories...), nil
-	case sourceHuangdou:
-		return all, nil
 	}
 	engine.mu.Lock()
 	cached := append([]nativeCategory{}, engine.categoryOptions[source]...)
@@ -120,24 +94,6 @@ func (engine *nativeEngine) nativeCategories(ctx context.Context, source string,
 		if err == nil {
 			all = append(all, categories...)
 		}
-	case sourceYeguo:
-		var categories []nativeCategory
-		categories, err = d.fetchYeguoCategories(ctx)
-		if err == nil {
-			all = append(all, categories...)
-		}
-	case sourceDSD:
-		var categories []nativeCategory
-		categories, err = d.fetchDSDCategories(ctx, force)
-		if err == nil {
-			all = append(all, categories...)
-		}
-	case sourceSorani:
-		all = append(all, d.fetchSoraniCategories()...)
-	case sourceGuipian:
-		all = append(all, d.fetchGuipianCategories()...)
-	case sourceHanxiaoquan:
-		all = append(all, d.fetchHanxiaoquanCategories()...)
 	default:
 		if isDuanjuProviderSource(source) {
 			var categories []nativeCategory
@@ -189,53 +145,5 @@ func parseHuangguoVideoCategories(body string) []nativeCategory {
 }
 
 func (d *Downloader) fetchHuangguoAICatalogPage(ctx context.Context, page int, category string) ([]Drama, bool, error) {
-	categories := nativeAICategories
-	if category != "" {
-		for _, entry := range categories {
-			if entry.ID == category {
-				categories = []nativeCategory{entry}
-				break
-			}
-		}
-	}
-	type categoryResult struct {
-		items []Drama
-		err   error
-	}
-	results := make([]categoryResult, len(categories))
-	slots := make(chan struct{}, 2)
-	var group sync.WaitGroup
-	for index, entry := range categories {
-		group.Add(1)
-		go func(index int, entry nativeCategory) {
-			defer group.Done()
-			select {
-			case slots <- struct{}{}:
-				defer func() { <-slots }()
-			case <-ctx.Done():
-				results[index].err = ctx.Err()
-				return
-			}
-			address := fmt.Sprintf("%s/api/videos/category/%s?sort=hot&page=%d&size=24", d.providerBaseURL(sourceHuangguoAI), url.PathEscape(entry.ID), page)
-			body, err := d.fetchProviderText(ctx, address, d.providerBaseURL(sourceHuangguoAI)+"/"+entry.ID+"/")
-			if err == nil {
-				results[index].items = parseHuangguoAIJSONCards([]byte(body), address, entry.Name)
-			}
-			if err != nil {
-				results[index].err = fmt.Errorf("%s: %w", entry.Name, err)
-			}
-		}(index, entry)
-	}
-	group.Wait()
-	var items []Drama
-	var failures []error
-	more := false
-	for _, result := range results {
-		items = append(items, result.items...)
-		more = more || len(result.items) >= 24 || result.err != nil
-		if result.err != nil {
-			failures = append(failures, result.err)
-		}
-	}
-	return items, more, errors.Join(failures...)
+	return newHuangguoAIClient(d).fetchList(ctx, page, category)
 }

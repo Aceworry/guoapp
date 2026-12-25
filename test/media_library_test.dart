@@ -170,8 +170,8 @@ void main() {
     'NFO escapes metadata and includes an HTTP poster URL without fetching it',
     () {
       const drama = Drama(
-        id: 'hongguo:1',
-        source: 'hongguo',
+        id: 'maoguo:1',
+        source: 'maoguo',
         title: '甲 & <乙>',
         cover: 'https://example.invalid/poster.jpg?a=1&b=2',
       );
@@ -187,7 +187,7 @@ void main() {
         embyShowNfo(
           const Drama(
             id: '1',
-            source: 'hongguo',
+            source: 'maoguo',
             title: 'x',
             cover: 'file:///secret',
           ),
@@ -209,8 +209,8 @@ void main() {
       final store = LocalStore(await SharedPreferences.getInstance());
       final executor = ProcessMediaExecutor();
       const drama = Drama(
-        id: 'hongguo:cancel',
-        source: 'hongguo',
+        id: 'maoguo:cancel',
+        source: 'maoguo',
         title: '取消测试',
       );
       final jobs = [
@@ -307,8 +307,8 @@ void main() {
           files.add(file);
         }
         const drama = Drama(
-          id: 'hongguo:100',
-          source: 'hongguo',
+          id: 'maoguo:100',
+          source: 'maoguo',
           title: '合成 <&> 测试',
           episodes: 3,
           cover: 'https://example.invalid/poster.jpg',

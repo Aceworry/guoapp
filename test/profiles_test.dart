@@ -13,8 +13,8 @@ import 'fixtures.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const drama = Drama(id: 'hongguo:1', source: 'hongguo', title: '合成短剧');
-  const denied = Drama(id: 'huangdou:2', source: 'huangdou', title: '受限合成短剧');
+  const drama = Drama(id: 'maoguo:1', source: 'maoguo', title: '合成短剧');
+  const denied = Drama(id: 'fanguo:2', source: 'fanguo', title: '受限合成短剧');
 
   test(
     'profiles require an admin password, isolate records and lock on restart',
@@ -24,7 +24,7 @@ void main() {
       final store = LocalStore(prefs);
       await store.toggleFavorite(drama);
       await expectLater(
-        store.saveProfile(name: '访客', sources: ['hongguo'], download: false),
+        store.saveProfile(name: '访客', sources: ['maoguo'], download: false),
         throwsStateError,
       );
       await store.saveProfile(
@@ -36,13 +36,13 @@ void main() {
       );
       await store.saveProfile(
         name: '访客',
-        sources: ['hongguo'],
+        sources: ['maoguo'],
         download: false,
       );
       final visitor = store.profiles.firstWhere((p) => !p.admin);
       await store.switchProfile(visitor.id);
       expect(store.favorites, isEmpty);
-      expect(store.sources.map((s) => s.id), ['hongguo']);
+      expect(store.sources.map((s) => s.id), ['maoguo']);
       expect(store.canDownload, isFalse);
       await store.toggleFavorite(denied);
       expect(store.favorites, isEmpty);
@@ -130,8 +130,8 @@ void main() {
           ).toJson(),
           const LocalProfile(
             id: 'viewer',
-            name: '只看红果',
-            sources: ['hongguo'],
+            name: '只看猫果',
+            sources: ['maoguo'],
             download: false,
           ).toJson(),
         ]),
@@ -141,8 +141,8 @@ void main() {
       final repository = NativeRepository()..access = store;
       expect(repository.supportsDownloads, isFalse);
       for (final request in [
-        () => repository.catalog('huangdou'),
-        () => repository.cached('huangdou'),
+        () => repository.catalog('fanguo'),
+        () => repository.cached('fanguo'),
         () => repository.detail(denied),
         () => repository.cover(denied),
         () => repository.resolve(denied, Episode({'id': '1'}, 1)),
@@ -181,8 +181,8 @@ void main() {
         ).toJson(),
         const LocalProfile(
           id: 'viewer',
-          name: '只看红果',
-          sources: ['hongguo'],
+          name: '只看猫果',
+          sources: ['maoguo'],
           download: false,
         ).toJson(),
       ]),
@@ -194,9 +194,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('下载'), findsNothing);
-    expect(find.text('黄豆'), findsNothing);
+    expect(find.text('饭果'), findsNothing);
     expect(find.text('黄果 AI'), findsNothing);
-    expect(find.text('红果'), findsOneWidget);
+    expect(find.text('猫果'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
     store.dispose();
   });

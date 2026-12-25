@@ -21,19 +21,19 @@ func TestNativeCategoryAliasesAndDetailPersistence(t *testing.T) {
 			t.Fatal("category alias was dropped")
 		}
 	}
-	if nativeNormalize(Drama{ChannelName: "红果"}).Category != "" {
+	if nativeNormalize(Drama{ChannelName: "猫果"}).Category != "" {
 		t.Fatal("source name became a category")
 	}
 	engine := sourceFixtureEngine(t, func(request *http.Request) (*http.Response, error) { return nil, errors.New("network forbidden") })
-	drama := nativeDrama{ID: "hongguo:100", Source: sourceHongguo, Title: "旧名称", Category: "旧分类"}
-	engine.catalogs[sourceHongguo] = []nativeDrama{drama}
-	engine.catalogs["hongguo|short_play"] = []nativeDrama{drama}
+	drama := nativeDrama{ID: "maoguo:100", Source: sourceMaoguo, Title: "旧名称", Category: "旧分类"}
+	engine.catalogs[sourceMaoguo] = []nativeDrama{drama}
+	engine.catalogs["maoguo|0"] = []nativeDrama{drama}
 	engine.categoryOptions = map[string][]nativeCategory{sourceHuangguoVideo: {{ID: "2", Name: "合成分类"}}}
 	drama.Title, drama.Category = "新名称", "新分类"
 	engine.saveDetailMetadata(drama)
 	restored := &nativeEngine{directory: engine.directory, catalogs: map[string][]nativeDrama{}, catalogStates: map[string]nativeCatalogState{}}
 	restored.loadCatalogCache()
-	for _, key := range []string{sourceHongguo, "hongguo|short_play"} {
+	for _, key := range []string{sourceMaoguo, "maoguo|0"} {
 		if restored.catalogs[key][0].Category != "新分类" || restored.catalogs[key][0].Title != "新名称" {
 			t.Fatal("category copy lost metadata")
 		}
@@ -45,7 +45,7 @@ func TestNativeCategoryAliasesAndDetailPersistence(t *testing.T) {
 
 func TestNativeRankingPermissionsAndPersistentCache(t *testing.T) {
 	for _, board := range rankingBoards {
-		err := nativeAuthorizeInput(nativeInput{Action: "rankings", Board: board.ID, Source: sourceHongguo})
+		err := nativeAuthorizeInput(nativeInput{Action: "rankings", Board: board.ID, Source: sourceMaoguo})
 		if (err == nil) != nativeSourceAvailable(board.Source) {
 			t.Fatal("ranking permission trusts the caller source", board.ID)
 		}
@@ -53,10 +53,11 @@ func TestNativeRankingPermissionsAndPersistentCache(t *testing.T) {
 	if nativeAuthorizeInput(nativeInput{Action: "rankings", Board: "unknown"}) == nil {
 		t.Fatal("unknown board accepted")
 	}
-	board, _ := findRankingBoard("hongguo-hot")
+	board, _ := findRankingBoard("huangguo-hot")
 	d := rankingTestDownloader(t, func(request *http.Request) (*http.Response, error) {
-		return rankingHTTPResponse(request, 200, rankingFixture(board, 1, rankingRows(1))), nil
+		return rankingHTTPResponse(request, 200, `{"status":1,"data":{"items":[{"video_id":"101","title":"合成榜一","episode_count":10,"score":"9.5","rank":1,"metric_label":"热度","metric_value":"100万"}]}}`), nil
 	})
+	d.cfg.HuangguoAIURL = "https://mirror.example.test"
 	first, err := d.loadRankingPage(context.Background(), board, 1, false)
 	if err != nil {
 		t.Fatal(err)
@@ -113,7 +114,7 @@ func TestNativeHEICPreparationUsesBoundedSyntheticData(t *testing.T) {
 		return &http.Response{StatusCode: 200, Header: http.Header{}, Body: io.NopCloser(bytes.NewReader(data)), Request: request}, nil
 	})
 	engine.covers = newNativeCoverCache(engine.directory, engine.downloader)
-	result, err := engine.prepareCover(context.Background(), nativeDrama{ID: "hongguo:100", Source: sourceHongguo, Cover: "https://cover.example.test/synthetic.img"})
+	result, err := engine.prepareCover(context.Background(), nativeDrama{ID: "maoguo:100", Source: sourceMaoguo, Cover: "https://cover.example.test/synthetic.img"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -125,17 +126,13 @@ func TestNativeHEICPreparationUsesBoundedSyntheticData(t *testing.T) {
 }
 
 func TestNativeCoverMetadataRejectsOtherDramaAndKeepsCurrentHost(t *testing.T) {
-	patch := Drama{ID: "huangguoai:100", Source: sourceHuangguoAI, SourceID: "100"}
-	body := `<script type="application/ld+json">{"@type":"VideoObject","url":"/detail/100/","name":"合成剧目","thumbnailUrl":"https://new-cover.example.test/synthetic.jpg"}</script>`
-	fresh, err := parseHuangguoSortDetail(body, "https://huangguoai.com/detail/100/", patch)
+	patch := Drama{ID: "huangguo-video:series/100", Source: sourceHuangguoVideo, SourceID: "series/100"}
+	body := `<script type="application/ld+json">{"@type":"VideoObject","url":"/series/100","name":"合成剧目","thumbnailUrl":"https://new-cover.example.test/synthetic.jpg"}</script>`
+	fresh, err := parseHuangguoSortDetail(body, "https://huangguoai.world/series/100", patch)
 	if err != nil || nativeNormalize(fresh).Cover != "https://new-cover.example.test/synthetic.jpg" {
 		t.Fatal("new image host rejected", err)
 	}
-	if _, err := parseHuangguoSortDetail(strings.ReplaceAll(body, "/detail/100/", "/detail/101/"), "https://huangguoai.com/detail/100/", patch); err == nil {
+	if _, err := parseHuangguoSortDetail(strings.ReplaceAll(body, "/series/100", "/series/101"), "https://huangguoai.world/series/100", patch); err == nil {
 		t.Fatal("another drama's cover accepted")
-	}
-	d := &Downloader{providerHosts: map[string]string{sourceHuangdou: "https://mirror.example.test"}}
-	if got := nativeCoverReferer(d, sourceHuangdou, "https://new-cover.example.test/synthetic.img"); got != "https://mirror.example.test/home" {
-		t.Fatal("cover referer ignored active source mirror", got)
 	}
 }

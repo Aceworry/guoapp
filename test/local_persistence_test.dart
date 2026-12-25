@@ -34,8 +34,8 @@ class FailingPreferences extends InMemorySharedPreferencesStore {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const drama = Drama(id: 'hongguo:1', source: 'hongguo', title: '旧资料');
-  const next = Drama(id: 'hongguo:2', source: 'hongguo', title: '新资料');
+  const drama = Drama(id: 'maoguo:1', source: 'maoguo', title: '旧资料');
+  const next = Drama(id: 'maoguo:2', source: 'maoguo', title: '新资料');
 
   Future<(LocalStore, FailingPreferences)> create([
     Map<String, Object> initial = const {},
@@ -194,7 +194,7 @@ void main() {
       );
       await store.saveProfile(
         name: '访客',
-        sources: ['hongguo'],
+        sources: ['maoguo'],
         download: false,
       );
       final visitor = store.profiles.firstWhere((profile) => !profile.admin);

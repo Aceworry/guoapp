@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:duanju_app/batch_download_screen.dart';
-import 'package:duanju_app/detail_screen.dart';
 import 'package:duanju_app/follow_state.dart';
 import 'package:duanju_app/home_screen.dart';
 import 'package:duanju_app/local_store.dart';
@@ -97,8 +96,8 @@ void main() {
       await store.setFollowStatus(second, FollowStatus.watching);
       await store.refreshDrama(
         const Drama(
-          id: 'hongguo:one',
-          source: 'hongguo',
+          id: 'maoguo:one',
+          source: 'maoguo',
           title: '合成一号',
           episodes: 5,
         ),
@@ -135,120 +134,6 @@ void main() {
     },
   );
 
-  testWidgets('series season notices appear in follow filters and detail', (
-    tester,
-  ) async {
-    viewport(tester, const Size(390, 844));
-    const seasonOne = Drama(
-      id: 'hongguo:series-one',
-      source: 'hongguo',
-      title: '合成系列 第一季',
-      episodes: 12,
-    );
-    const seasonTwo = Drama(
-      id: 'hongguo:series-two',
-      source: 'hongguo',
-      title: '合成系列 第二季',
-      episodes: 10,
-    );
-    final store = await create();
-    await store.toggleFavorite(seasonOne);
-    await store.refreshDramas([seasonOne, seasonTwo]);
-    expect(store.following(seasonOne.id)!.newSeasons, 1);
-    final repository = LibraryFeatureRepository()
-      ..details[seasonOne.id] = LibraryFeatureRepository.makeDetail(
-        seasonOne,
-        12,
-      )
-      ..details[seasonTwo.id] = LibraryFeatureRepository.makeDetail(
-        seasonTwo,
-        10,
-      );
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: SavedLibrary(
-            repository: repository,
-            store: store,
-            history: false,
-            onOpen: (_) {},
-            onContinue: (_) {},
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('follow-filter-updates')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(ValueKey('saved-${seasonOne.id}')), findsOneWidget);
-    expect(find.textContaining('新季 1 部'), findsWidgets);
-    await tester.pumpWidget(
-      MaterialApp(
-        home: DetailScreen(
-          drama: seasonOne,
-          repository: repository,
-          store: store,
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('相关推荐'), findsOneWidget);
-    expect(find.byKey(ValueKey('series-${seasonOne.id}')), findsOneWidget);
-    expect(find.byKey(ValueKey('series-${seasonTwo.id}')), findsOneWidget);
-    final seasonTwoChip = find.byKey(ValueKey('series-${seasonTwo.id}'));
-    await tester.ensureVisible(seasonTwoChip);
-    await tester.tap(seasonTwoChip);
-    await tester.pumpAndSettle();
-    expect(store.following(seasonOne.id)!.newSeasons, 0);
-    expect(find.text('合成系列 第二季'), findsWidgets);
-    expect(repository.detailRequests, contains(seasonTwo.id));
-    expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox.shrink());
-  });
-
-  testWidgets('detail related series can use refreshed catalog candidates', (
-    tester,
-  ) async {
-    viewport(tester, const Size(390, 844));
-    const seasonOne = Drama(
-      id: 'hongguo:plain-one',
-      source: 'hongguo',
-      title: '聚宝仙盆',
-      episodes: 12,
-    );
-    const seasonTwo = Drama(
-      id: 'hongguo:plain-two',
-      source: 'hongguo',
-      title: '聚宝仙盆 第二季',
-      episodes: 10,
-    );
-    final store = await create();
-    await store.refreshDramas([seasonOne, seasonTwo]);
-    final repository = LibraryFeatureRepository()
-      ..details[seasonOne.id] = LibraryFeatureRepository.makeDetail(
-        seasonOne,
-        12,
-      )
-      ..details[seasonTwo.id] = LibraryFeatureRepository.makeDetail(
-        seasonTwo,
-        10,
-      );
-    await tester.pumpWidget(
-      MaterialApp(
-        home: DetailScreen(
-          drama: seasonOne,
-          repository: repository,
-          store: store,
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('相关推荐'), findsOneWidget);
-    expect(find.byKey(ValueKey('series-${seasonTwo.id}')), findsOneWidget);
-    expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox.shrink());
-  });
-
   testWidgets(
     'home update uses a shared source job then reloads stale cache without another catalog request',
     (tester) async {
@@ -266,23 +151,23 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('catalog-refresh')));
       await tester.pump();
       await tester.tap(find.byKey(const ValueKey('catalog-refresh')));
-      expect(repository.starts, ['hongguo:update']);
-      repository.cachedPages['hongguo'] = CatalogPage(
+      expect(repository.starts, ['maoguo:update']);
+      repository.cachedPages['maoguo'] = CatalogPage(
         [
           const Drama(
-            id: 'hongguo:one',
-            source: 'hongguo',
+            id: 'maoguo:one',
+            source: 'maoguo',
             title: '合成一号',
             episodes: 5,
           ),
           second,
-          const Drama(id: 'hongguo:new', source: 'hongguo', title: '新发现的合成剧'),
+          const Drama(id: 'maoguo:new', source: 'maoguo', title: '新发现的合成剧'),
         ],
         fresh: false,
         page: 4,
         hasMore: true,
       );
-      repository.statuses['hongguo'] = repository.finished('hongguo');
+      repository.statuses['maoguo'] = repository.finished('maoguo');
       await tester.pump(const Duration(seconds: 2));
       await tester.pump(const Duration(milliseconds: 150));
       await tester.pumpAndSettle();

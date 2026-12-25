@@ -7,8 +7,7 @@ var buildAllSources = "false"
 var errNativeBuildSource = errors.New("当前版本不包含此站源")
 
 func nativeSourceAvailable(source string) bool {
-	source = canonicalProviderSource(source)
-	return source == sourceHongguo || buildAllSources == "true" && isHuangguoProviderSource(source)
+	return isHuangguoProviderSource(canonicalProviderSource(source))
 }
 
 func nativeDramaAvailable(drama nativeDrama) bool {
@@ -38,9 +37,7 @@ func nativeDownloadAvailable(job nativeDownloadJob) bool {
 func nativeAuthorizeInput(input nativeInput) error {
 	switch input.Action {
 	case "recommendations", "cachedRecommendations", "suggestions", "danmaku":
-		if !nativeSourceAvailable(sourceHongguo) {
-			return errNativeBuildSource
-		}
+		return errNativeBuildSource
 	case "rankings":
 		board, found := findRankingBoard(input.Board)
 		if !found || !nativeSourceAvailable(board.Source) {

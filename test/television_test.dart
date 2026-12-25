@@ -128,11 +128,12 @@ void main() {
           await press(tester, LogicalKeyboardKey.select);
           await press(tester, LogicalKeyboardKey.arrowDown);
           await press(tester, LogicalKeyboardKey.arrowDown);
+          await press(tester, LogicalKeyboardKey.arrowDown);
           await press(tester, LogicalKeyboardKey.select);
         }
         expect(
           repository.requests.last,
-          SourceSite.values.length > 1 ? SourceSite.values[1].id : 'hongguo',
+          SourceSite.values.length > 1 ? SourceSite.values[1].id : 'maoguo',
         );
         focusRemote(tester, find.byKey(ValueKey(FixtureRepository.free.id)));
         await tester.pumpAndSettle();

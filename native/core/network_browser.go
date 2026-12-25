@@ -44,7 +44,7 @@ func newHuangguoBrowserTransport(base http.RoundTripper, downloader *Downloader)
 }
 
 func browserTransportHosts(huangguoVideoHost string) map[string]bool {
-	hosts := map[string]bool{"huangguo.video": true}
+	hosts := map[string]bool{"huangguoai.world": true, "huangguoai.fit": true}
 	if huangguoVideoHost != "" {
 		hosts[strings.ToLower(huangguoVideoHost)] = true
 	}

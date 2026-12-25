@@ -22,8 +22,8 @@ class _RejectingStore extends InMemorySharedPreferencesStore {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   Drama drama(int episodes) => Drama(
-    id: 'hongguo:follow',
-    source: 'hongguo',
+    id: 'maoguo:follow',
+    source: 'maoguo',
     title: '合成追剧',
     episodes: episodes,
   );
@@ -33,30 +33,6 @@ void main() {
     position: position,
     duration: 60,
     updatedAt: DateTime.utc(2026, 9, 21, 12),
-  );
-  const seasonOne = Drama(
-    id: 'hongguo:season-one',
-    source: 'hongguo',
-    title: '合成系列 第一季',
-    episodes: 12,
-  );
-  const seasonTwo = Drama(
-    id: 'hongguo:season-two',
-    source: 'hongguo',
-    title: '合成系列 第二季',
-    episodes: 8,
-  );
-  const plainSeasonOne = Drama(
-    id: 'hongguo:plain-one',
-    source: 'hongguo',
-    title: '无后缀系列',
-    episodes: 10,
-  );
-  const plainSeasonTwo = Drama(
-    id: 'hongguo:plain-two',
-    source: 'hongguo',
-    title: '无后缀系列 第2季',
-    episodes: 10,
   );
   Future<LocalStore> create([Map<String, Object> values = const {}]) async {
     SharedPreferences.setMockInitialValues(values);
@@ -71,16 +47,16 @@ void main() {
       final store = await create();
       await store.saveWatch(watch());
       await store.setFollowStatus(drama(10), FollowStatus.watched);
-      expect(store.watched('hongguo:follow')!.toJson(), watch().toJson());
+      expect(store.watched('maoguo:follow')!.toJson(), watch().toJson());
       await store.saveWatch(watch(episode: 3, position: 24));
-      expect(store.following('hongguo:follow')!.manuallyWatched, isTrue);
-      expect(store.watched('hongguo:follow')!.position, 24);
-      await store.removeHistory('hongguo:follow');
+      expect(store.following('maoguo:follow')!.manuallyWatched, isTrue);
+      expect(store.watched('maoguo:follow')!.position, 24);
+      await store.removeHistory('maoguo:follow');
       expect(store.history, isEmpty);
-      expect(store.following('hongguo:follow')!.status, FollowStatus.watched);
+      expect(store.following('maoguo:follow')!.status, FollowStatus.watched);
       final restarted = LocalStore(store.preferences);
       addTearDown(restarted.dispose);
-      expect(restarted.following('hongguo:follow')!.manuallyWatched, isTrue);
+      expect(restarted.following('maoguo:follow')!.manuallyWatched, isTrue);
       expect(restarted.history, isEmpty);
     },
   );
@@ -90,88 +66,24 @@ void main() {
     () async {
       final store = await create();
       await store.toggleFavorite(drama(0));
-      expect(store.following('hongguo:follow')!.readEpisodes, isNull);
+      expect(store.following('maoguo:follow')!.readEpisodes, isNull);
       await store.refreshDrama(drama(10));
-      expect(store.following('hongguo:follow')!.newEpisodes, 0);
+      expect(store.following('maoguo:follow')!.newEpisodes, 0);
       await store.refreshDrama(drama(12));
-      expect(store.following('hongguo:follow')!.newEpisodes, 2);
+      expect(store.following('maoguo:follow')!.newEpisodes, 2);
       await store.refreshDrama(drama(11));
       await store.refreshDrama(drama(0));
-      expect(store.following('hongguo:follow')!.newEpisodes, 2);
-      await store.markUpdatesRead('hongguo:follow');
-      expect(store.following('hongguo:follow')!.newEpisodes, 0);
+      expect(store.following('maoguo:follow')!.newEpisodes, 2);
+      await store.markUpdatesRead('maoguo:follow');
+      expect(store.following('maoguo:follow')!.newEpisodes, 0);
       await store.refreshDrama(drama(14));
       final restarted = LocalStore(store.preferences);
       addTearDown(restarted.dispose);
-      expect(restarted.following('hongguo:follow')!.readEpisodes, 12);
-      expect(restarted.following('hongguo:follow')!.newEpisodes, 2);
+      expect(restarted.following('maoguo:follow')!.readEpisodes, 12);
+      expect(restarted.following('maoguo:follow')!.newEpisodes, 2);
       expect(restarted.history, isEmpty);
     },
   );
-
-  test(
-    'hongguo series season notices are local, persistent and explicitly read',
-    () async {
-      final store = await create();
-      await store.toggleFavorite(seasonOne);
-      await store.refreshDramas([seasonOne, seasonTwo]);
-      final state = store.following(seasonOne.id)!;
-      expect(state.newEpisodes, 0);
-      expect(state.newSeasons, 1);
-      expect(state.updateLabel, '新季 1 部');
-      expect(state.seriesSeasons[seasonTwo.id]!.title, seasonTwo.title);
-      expect(store.seriesDramasFor(seasonOne).map((drama) => drama.id), [
-        seasonOne.id,
-        seasonTwo.id,
-      ]);
-      final restarted = LocalStore(store.preferences);
-      addTearDown(restarted.dispose);
-      expect(restarted.following(seasonOne.id)!.newSeasons, 1);
-      await restarted.markSeriesSeasonRead(seasonOne.id, seasonTwo.id);
-      expect(restarted.following(seasonOne.id)!.newSeasons, 0);
-      await restarted.refreshDramas([seasonTwo]);
-      expect(restarted.following(seasonOne.id)!.newSeasons, 0);
-      await restarted.refreshDramas([
-        const Drama(
-          id: 'huangdou:season-three',
-          source: 'huangdou',
-          title: '合成系列 第三季',
-        ),
-      ]);
-      expect(restarted.following(seasonOne.id)!.seriesSeasons.keys, [
-        seasonTwo.id,
-      ]);
-    },
-  );
-
-  test(
-    'hongguo plain first season can discover an explicit later season',
-    () async {
-      final store = await create();
-      await store.toggleFavorite(plainSeasonOne);
-      await store.refreshDramas([plainSeasonTwo]);
-      expect(store.following(plainSeasonOne.id)!.newSeasons, 1);
-      expect(store.seriesDramasFor(plainSeasonOne).map((drama) => drama.id), [
-        plainSeasonOne.id,
-        plainSeasonTwo.id,
-      ]);
-    },
-  );
-
-  test('hongguo series candidates include refreshed catalog dramas', () async {
-    final store = await create();
-    await store.refreshDramas([plainSeasonOne, plainSeasonTwo]);
-    expect(store.seriesDramasFor(plainSeasonOne).map((drama) => drama.id), [
-      plainSeasonOne.id,
-      plainSeasonTwo.id,
-    ]);
-    final restarted = LocalStore(store.preferences);
-    addTearDown(restarted.dispose);
-    expect(restarted.seriesDramasFor(plainSeasonOne).map((drama) => drama.id), [
-      plainSeasonOne.id,
-      plainSeasonTwo.id,
-    ]);
-  });
 
   test(
     'actual playback advances automatic status and new episodes reopen it',
@@ -179,20 +91,20 @@ void main() {
       final store = await create();
       await store.toggleFavorite(drama(10));
       await store.saveWatch(watch(episode: 1, position: 0));
-      expect(store.following('hongguo:follow')!.status, FollowStatus.planned);
+      expect(store.following('maoguo:follow')!.status, FollowStatus.planned);
       await store.saveWatch(watch());
-      expect(store.following('hongguo:follow')!.status, FollowStatus.watching);
+      expect(store.following('maoguo:follow')!.status, FollowStatus.watching);
       await store.saveWatch(watch(episode: 10, position: 60));
-      expect(store.following('hongguo:follow')!.status, FollowStatus.watched);
-      expect(store.following('hongguo:follow')!.manuallyWatched, isFalse);
+      expect(store.following('maoguo:follow')!.status, FollowStatus.watched);
+      expect(store.following('maoguo:follow')!.manuallyWatched, isFalse);
       final updatedAt = store.history.single.updatedAt;
       await store.refreshDrama(drama(11));
-      expect(store.following('hongguo:follow')!.status, FollowStatus.watching);
+      expect(store.following('maoguo:follow')!.status, FollowStatus.watching);
       expect(store.history.single.updatedAt, updatedAt);
       await store.setFollowStatus(drama(11), FollowStatus.watched);
       await store.refreshDrama(drama(12));
-      expect(store.following('hongguo:follow')!.status, FollowStatus.watched);
-      expect(store.following('hongguo:follow')!.newEpisodes, 1);
+      expect(store.following('maoguo:follow')!.status, FollowStatus.watched);
+      expect(store.following('maoguo:follow')!.newEpisodes, 1);
     },
   );
 
@@ -204,8 +116,8 @@ void main() {
         'favorites': favorites,
         'history': jsonEncode([watch().toJson()]),
       });
-      expect(store.following('hongguo:follow')!.status, FollowStatus.watching);
-      expect(store.following('hongguo:follow')!.newEpisodes, 0);
+      expect(store.following('maoguo:follow')!.status, FollowStatus.watching);
+      expect(store.following('maoguo:follow')!.newEpisodes, 0);
       await store.refreshDrama(drama(10));
       expect(store.preferences.getString('favorites'), favorites);
       expect(store.preferences.containsKey(LocalSnapshot.storageKey), isFalse);
@@ -223,15 +135,15 @@ void main() {
       await store.toggleFavorite(drama(10));
       await store.clearHistory();
       await store.importBackup(backup);
-      expect(store.following('hongguo:follow')!.manuallyWatched, isTrue);
-      expect(store.following('hongguo:follow')!.newEpisodes, 3);
+      expect(store.following('maoguo:follow')!.manuallyWatched, isTrue);
+      expect(store.following('maoguo:follow')!.newEpisodes, 3);
       expect(store.history.single.position, 12);
       expect(store.preferences.getString('plugin_private'), 'preserve');
       final older = jsonDecode(backup) as Map<String, dynamic>;
       ((older['libraries'] as Map)['default'] as Map).remove('followStates');
       await store.importBackup(jsonEncode(older));
-      expect(store.following('hongguo:follow')!.manuallyWatched, isFalse);
-      expect(store.following('hongguo:follow')!.status, FollowStatus.watching);
+      expect(store.following('maoguo:follow')!.manuallyWatched, isFalse);
+      expect(store.following('maoguo:follow')!.status, FollowStatus.watching);
       expect(store.history.single.position, 12);
     },
   );
@@ -244,7 +156,7 @@ void main() {
     final states =
         ((invalid['libraries'] as Map)['default'] as Map)['followStates']
             as Map;
-    (states['hongguo:follow'] as Map)['readEpisodes'] = 100;
+    (states['maoguo:follow'] as Map)['readEpisodes'] = 100;
     await expectLater(
       store.importBackup(jsonEncode(invalid)),
       throwsFormatException,
@@ -263,17 +175,17 @@ void main() {
       download: true,
       pin: 'abcdef12',
     );
-    await store.saveProfile(name: '访客', sources: ['hongguo'], download: false);
+    await store.saveProfile(name: '访客', sources: ['maoguo'], download: false);
     final guest = store.profiles.firstWhere((profile) => !profile.admin);
     await store.switchProfile(guest.id);
-    expect(store.following('hongguo:follow'), isNull);
+    expect(store.following('maoguo:follow'), isNull);
     await store.setFollowStatus(drama(5), FollowStatus.planned);
     await store.refreshDrama(drama(7));
-    await store.removeHistory('hongguo:follow');
-    expect(store.following('hongguo:follow')!.newEpisodes, 2);
+    await store.removeHistory('maoguo:follow');
+    expect(store.following('maoguo:follow')!.newEpisodes, 2);
     await store.switchProfile('default', pin: 'abcdef12');
-    expect(store.following('hongguo:follow')!.manuallyWatched, isTrue);
-    expect(store.following('hongguo:follow')!.newEpisodes, 0);
+    expect(store.following('maoguo:follow')!.manuallyWatched, isTrue);
+    expect(store.following('maoguo:follow')!.newEpisodes, 0);
     expect(store.history.single.position, 12);
   });
 
@@ -290,7 +202,7 @@ void main() {
     for (final change in <Future<void> Function()>[
       () => store.setFollowStatus(drama(10), FollowStatus.watched),
       () => store.refreshDrama(drama(12)),
-      () => store.removeHistory('hongguo:follow'),
+      () => store.removeHistory('maoguo:follow'),
     ]) {
       await expectLater(change(), throwsStateError);
       expect(await store.exportBackup(), before);

@@ -60,18 +60,19 @@ func awaitSourceTask(t *testing.T, engine *nativeEngine, source string) nativeSo
 
 func TestSourceUpdatesPreservePagesOtherSourcesAndMetadata(t *testing.T) {
 	engine := sourceFixtureEngine(t, func(request *http.Request) (*http.Response, error) {
-		if !strings.Contains(request.URL.Path, "/api/videos/category/") {
+		if !strings.HasPrefix(request.URL.Path, "/api/videos") {
 			return nil, errors.New("only catalog text is allowed")
 		}
 		id := "new"
 		if request.URL.Query().Get("page") == "3" {
 			id = "continued"
 		}
-		return sourceFixtureResponse(request, 200, fmt.Sprintf(`{"data":[{"id":%q,"title":"合成短剧","desc":"完整资料","totalEpisode":2}]}`, id)), nil
+		return sourceFixtureResponse(request, 200, fmt.Sprintf(`{"status":1,"data":{"items":[{"id":%q,"title":"合成短剧","description":"完整资料","episode_count":2}],"has_more":%t}}`, id, id != "continued")), nil
 	})
+	engine.downloader.cfg.HuangguoAIURL = "https://mirror.example.test"
 	engine.catalogs[sourceHuangguoAI] = []nativeDrama{{ID: "huangguoai:old", Source: sourceHuangguoAI, Title: "原有短剧", Description: "保留资料", Episodes: 2}}
 	engine.catalogStates[sourceHuangguoAI] = nativeCatalogState{Page: 2, HasMore: true}
-	engine.catalogs[sourceHongguo] = []nativeDrama{{ID: "hongguo:1", Source: sourceHongguo, Title: "其他站源"}}
+	engine.catalogs[sourceMaoguo] = []nativeDrama{{ID: "maoguo:1", Source: sourceMaoguo, Title: "其他站源"}}
 	if err := engine.updateSource(context.Background(), sourceHuangguoAI, "update"); err != nil {
 		t.Fatal(err)
 	}
@@ -79,46 +80,13 @@ func TestSourceUpdatesPreservePagesOtherSourcesAndMetadata(t *testing.T) {
 	if len(page.Items) != 3 || page.Page != 3 || page.HasMore {
 		t.Fatalf("lost refresh/tail state: %+v", page)
 	}
-	if len(engine.nativeCached(sourceHongguo).Items) != 1 {
+	if len(engine.nativeCached(sourceMaoguo).Items) != 1 {
 		t.Fatal("updated another source")
 	}
 	engine.saveCatalogCache(sourceHuangguoAI, &nativeCatalogResult{Items: []nativeDrama{{ID: "huangguoai:old", Title: "新名称"}}, Page: 1, HasMore: true})
 	page = engine.nativeCached(sourceHuangguoAI)
 	if page.Page != 3 || page.HasMore || len(page.Items) != 3 || page.Items[0].Description != "保留资料" {
 		t.Fatal("head refresh discarded cached metadata or pagination", page)
-	}
-}
-
-func TestYeguoSourceUpdateBatchesConfiguredPagesWithPost(t *testing.T) {
-	var pages []string
-	engine := sourceFixtureEngine(t, func(request *http.Request) (*http.Response, error) {
-		if request.URL.Host != "api.yeguo.test" || request.URL.Path != "/api/theater/exploreList" {
-			t.Fatalf("unexpected yeguo catalog request: %s", request.URL.String())
-		}
-		if request.Method != http.MethodPost {
-			t.Fatalf("yeguo catalog must use POST for pagination, got %s", request.Method)
-		}
-		if err := request.ParseForm(); err != nil {
-			t.Fatal(err)
-		}
-		page := request.Form.Get("page")
-		pages = append(pages, page)
-		id := "90" + page
-		body := fmt.Sprintf(`{"status":"1","data":{"list":[{"video_id":%q,"title":"野果分页%s","description":"完整资料","episode_count":"6","serialize_status":"2"}],"page":%s,"limit":20,"total":60,"has_more":%q}}`, id, page, page, map[bool]string{true: "1", false: "0"}[page != "3"])
-		return sourceFixtureResponse(request, http.StatusOK, body), nil
-	})
-	engine.downloader.cfg.MaxPagesPerSort = 3
-	engine.downloader.yeguoClient().access = &yeguoAccess{base: "https://api.yeguo.test", identifier: "fixture-trace", loadedAt: time.Now()}
-
-	if err := engine.updateSource(context.Background(), sourceYeguo, "update"); err != nil {
-		t.Fatal(err)
-	}
-	if strings.Join(pages, ",") != "1,2,3" {
-		t.Fatalf("yeguo update did not batch configured pages: %v", pages)
-	}
-	page := engine.nativeCached(sourceYeguo)
-	if len(page.Items) != 3 || page.Page != 3 || page.HasMore {
-		t.Fatalf("wrong yeguo source cache after update: %+v", page)
 	}
 }
 
@@ -195,7 +163,7 @@ func TestSourceHealthChecksHLSKeyAndBoundedMedia(t *testing.T) {
 		case "/videos":
 			return sourceFixtureResponse(request, 200, `<article class="video-card"><a href="/video/fixture" title="合成检测剧">合成检测剧</a></article>`), nil
 		case "/video/fixture":
-			return sourceFixtureResponse(request, 200, `<div data-hls="https://huangguo.video/master.m3u8"></div>`), nil
+			return sourceFixtureResponse(request, 200, `<div data-hls="https://huangguoai.world/master.m3u8"></div>`), nil
 		case "/master.m3u8":
 			return sourceFixtureResponse(request, 200, "#EXTM3U\n#EXT-X-STREAM-INF:RESOLUTION=320x480\nmedia.m3u8?signature=a%2Fb\n"), nil
 		case "/media.m3u8":
@@ -239,7 +207,7 @@ func TestSourceHealthChecksHLSKeyAndBoundedMedia(t *testing.T) {
 }
 
 func TestSourceBackoffUsesRelativeTimeAndRetainsTypedError(t *testing.T) {
-	backoff := &requestBackoff{host: "huangguo.video", status: 403, until: time.Now().Add(time.Minute)}
+	backoff := &requestBackoff{host: "huangguoai.world", status: 403, until: time.Now().Add(time.Minute)}
 	if !strings.Contains(backoff.Error(), "秒后") || strings.Contains(backoff.Error(), backoff.until.Format("15:04:05")) {
 		t.Fatal("retry time depends on native timezone")
 	}
