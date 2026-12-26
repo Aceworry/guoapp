@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/url"
@@ -25,6 +26,15 @@ type duanjuRequest struct {
 	Timeout time.Duration
 }
 
+func isTransientDuanjuStatus(code int) bool {
+	switch code {
+	case http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout, 520, 522, 524:
+		return true
+	default:
+		return false
+	}
+}
+
 func (d *Downloader) duanjuDo(ctx context.Context, request duanjuRequest) ([]byte, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
@@ -41,50 +51,81 @@ func (d *Downloader) duanjuDo(ctx context.Context, request duanjuRequest) ([]byt
 	if len(request.Form) > 0 && len(body) == 0 {
 		body = []byte(request.Form.Encode())
 	}
-	var reader io.Reader
-	if len(body) > 0 {
-		reader = bytes.NewReader(body)
-	}
-	httpRequest, err := http.NewRequestWithContext(ctx, method, address, reader)
-	if err != nil {
-		return nil, err
-	}
-	agent := firstNonEmpty(request.Agent, duanjuUserAgent)
-	httpRequest.Header.Set("User-Agent", agent)
-	httpRequest.Header.Set("Accept-Language", "zh-CN,zh;q=0.9")
-	httpRequest.Header.Set("Accept", "*/*")
-	if referer := strings.TrimSpace(request.Referer); referer != "" {
-		httpRequest.Header.Set("Referer", referer)
-	}
-	if len(request.Form) > 0 && len(request.Body) == 0 {
-		httpRequest.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	}
-	for key, value := range request.Headers {
-		if strings.EqualFold(key, "Host") || strings.EqualFold(key, "Content-Length") {
-			continue
-		}
-		httpRequest.Header.Set(key, value)
-	}
 	timeout := request.Timeout
 	if timeout <= 0 {
 		timeout = providerTimeout
 	}
-	response, err := d.doCatalogRequestWithTimeout(httpRequest, timeout)
-	if err != nil {
-		return nil, err
+	delays := []time.Duration{400 * time.Millisecond, 1200 * time.Millisecond}
+	agent := firstNonEmpty(request.Agent, duanjuUserAgent)
+	host := duanjuHostOf(address)
+	waitRetry := func(attempt int) error {
+		timer := time.NewTimer(delays[attempt])
+		defer timer.Stop()
+		select {
+		case <-timer.C:
+			return nil
+		case <-ctx.Done():
+			return ctx.Err()
+		}
 	}
-	defer response.Body.Close()
-	payload, err := io.ReadAll(io.LimitReader(response.Body, duanjuMaxBodyBytes+1))
-	if err != nil {
-		return nil, err
+	for attempt := 0; attempt < 3; attempt++ {
+		var reader io.Reader
+		if len(body) > 0 {
+			reader = bytes.NewReader(body)
+		}
+		httpRequest, err := http.NewRequestWithContext(ctx, method, address, reader)
+		if err != nil {
+			return nil, err
+		}
+		httpRequest.Header.Set("User-Agent", agent)
+		httpRequest.Header.Set("Accept-Language", "zh-CN,zh;q=0.9")
+		httpRequest.Header.Set("Accept", "*/*")
+		if referer := strings.TrimSpace(request.Referer); referer != "" {
+			httpRequest.Header.Set("Referer", referer)
+		}
+		if len(request.Form) > 0 && len(request.Body) == 0 {
+			httpRequest.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		}
+		for key, value := range request.Headers {
+			if strings.EqualFold(key, "Host") || strings.EqualFold(key, "Content-Length") {
+				continue
+			}
+			httpRequest.Header.Set(key, value)
+		}
+		response, err := d.doCatalogRequestWithTimeout(httpRequest, timeout)
+		if err != nil {
+			var backoff *requestBackoff
+			if ctx.Err() != nil || errors.As(err, &backoff) || attempt >= 2 {
+				return nil, err
+			}
+			if waitErr := waitRetry(attempt); waitErr != nil {
+				return nil, waitErr
+			}
+			continue
+		}
+		payload, readErr := io.ReadAll(io.LimitReader(response.Body, duanjuMaxBodyBytes+1))
+		response.Body.Close()
+		if readErr != nil {
+			return nil, readErr
+		}
+		if len(payload) > duanjuMaxBodyBytes {
+			return nil, errors.New("站源返回内容过大")
+		}
+		if response.StatusCode >= 200 && response.StatusCode < 300 {
+			return payload, nil
+		}
+		if response.StatusCode == http.StatusForbidden || response.StatusCode == http.StatusTooManyRequests {
+			return nil, &requestBackoff{status: response.StatusCode, host: host, until: time.Now().Add(time.Minute)}
+		}
+		if isTransientDuanjuStatus(response.StatusCode) && attempt < 2 {
+			if waitErr := waitRetry(attempt); waitErr != nil {
+				return nil, waitErr
+			}
+			continue
+		}
+		return nil, fmt.Errorf("%s HTTP %d", host, response.StatusCode)
 	}
-	if len(payload) > duanjuMaxBodyBytes {
-		return nil, errors.New("站源返回内容过大")
-	}
-	if response.StatusCode < 200 || response.StatusCode >= 300 {
-		return nil, &requestBackoff{status: response.StatusCode, host: duanjuHostOf(address), until: time.Now().Add(time.Minute)}
-	}
-	return payload, nil
+	return nil, fmt.Errorf("%s 请求失败", host)
 }
 
 func duanjuHostOf(address string) string {

@@ -23,7 +23,7 @@ var (
 	maoguoReadURL  = "https://api-read.qmplaylet.com"
 	fanguoBaseURL  = "https://xifan-api-cn.youlishipin.com"
 	heguoBaseURL   = "https://www.kuaikaw.cn"
-	xingguoBaseURL = "http://read.api.duodutek.com"
+	xingguoBaseURL = "https://read.api.duodutek.com"
 )
 
 type duanjuSourceSpec struct {

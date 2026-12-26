@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:duanju_app/app_theme.dart';
 import 'package:duanju_app/local_profiles.dart';
 import 'package:duanju_app/local_store.dart';
 import 'package:duanju_app/models.dart';
@@ -326,6 +327,46 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('HTTP 403'), findsNothing);
       expect(find.textContaining('检测未通过'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      store.dispose();
+    },
+  );
+
+  testWidgets(
+    'expanding huangguo group renders source error without PageStorage crash',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final store = LocalStore(await SharedPreferences.getInstance());
+      final repository = SourceFixtureRepository();
+      repository.statuses['huangguo-video'] = SourceStatus.fromJson({
+        'source': 'huangguo-video',
+        'count': 1371,
+        'page': 69,
+        'hasMore': true,
+        'stage': '未完成',
+        'added': 980,
+        'error': '合成黄果错误提示',
+      });
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: SourcesScreen(repository: repository, store: store),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('黄果'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(find.text('黄果'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('黄果'));
+      await tester.pumpAndSettle();
+      expect(find.text('黄果视频'), findsOneWidget);
+      expect(find.text('合成黄果错误提示'), findsOneWidget);
+      expect(find.byType(ErrorWidget), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
       store.dispose();

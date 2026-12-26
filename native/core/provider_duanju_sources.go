@@ -230,7 +230,7 @@ func (d *Downloader) fetchXingguoCatalogPage(ctx context.Context, page int, cate
 	if !webProviderNumericID.MatchString(resourceID) {
 		return nil, false, errors.New("星果分类无效")
 	}
-	address := base + "/novel-api/app/pageModel/getResourceById?" + xingguoQuery(resourceID, strconv.Itoa(page), "10").Encode()
+	address := base + "/novel-api/app/pageModel/getResourceById?" + xingguoQuery(resourceID, strconv.Itoa(page), "20").Encode()
 	response, err := d.duanjuJSON(ctx, duanjuRequest{Source: sourceXingguo, Address: address, Referer: base + "/"})
 	if err != nil {
 		return nil, false, err
@@ -246,7 +246,24 @@ func (d *Downloader) fetchXingguoCatalogPage(ctx context.Context, page int, cate
 			items = append(items, drama)
 		}
 	}
-	return items, len(items) >= 10, nil
+	pageInfo := duanjuFindMap(data, "page")
+	currentPage := duanjuFindInt(pageInfo, "currentPage")
+	pageSize := duanjuFindInt(pageInfo, "pageSize")
+	totalCount := duanjuFindInt(pageInfo, "totalCount")
+	if currentPage <= 0 {
+		currentPage = page
+	}
+	if pageSize <= 0 {
+		pageSize = 20
+	}
+	hasMore := len(items) >= pageSize
+	if totalCount > 0 {
+		hasMore = currentPage*pageSize < totalCount
+	}
+	if len(items) == 0 {
+		hasMore = false
+	}
+	return items, hasMore, nil
 }
 
 func (d *Downloader) searchXingguo(ctx context.Context, query string) ([]Drama, error) {
@@ -341,6 +358,9 @@ func (d *Downloader) fetchXingguoDetail(ctx context.Context, sourceID string) (D
 
 func xingguoEpisodeURL(node map[string]any) string {
 	if direct := duanjuFindString(node, "shortPlayUrl", "playUrl", "url"); direct != "" {
+		if strings.HasPrefix(direct, "http://img.novel.wsljf.xyz/") {
+			return "https://" + strings.TrimPrefix(direct, "http://")
+		}
 		return direct
 	}
 	for _, listKey := range []string{"shortPlayList", "chapterShortPlayVoList"} {

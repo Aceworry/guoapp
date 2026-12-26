@@ -43,10 +43,14 @@ class _SourcesScreenState extends State<SourcesScreen> {
   Timer? _timer;
   bool _polling = false;
   int _ticks = 0;
+  late bool _huangguoExpanded;
 
   @override
   void initState() {
     super.initState();
+    _huangguoExpanded =
+        widget.initialSource != null &&
+        SourceSite.byId(widget.initialSource!).groupId == 'huangguo';
     ensureTelevisionFocus(context);
     unawaited(_refresh());
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -201,10 +205,10 @@ class _SourcesScreenState extends State<SourcesScreen> {
                       Card(
                         clipBehavior: Clip.antiAlias,
                         child: ExpansionTile(
-                          key: const PageStorageKey('source-group-huangguo'),
-                          initiallyExpanded: group.sources.any(
-                            (source) => source.id == widget.initialSource,
-                          ),
+                          key: const ValueKey('source-group-huangguo'),
+                          initiallyExpanded: _huangguoExpanded,
+                          onExpansionChanged: (expanded) =>
+                              _huangguoExpanded = expanded,
                           leading: const Icon(Icons.hub_outlined),
                           title: const Text('黄果'),
                           subtitle: Text(
@@ -336,9 +340,8 @@ class _SourcesScreenState extends State<SourcesScreen> {
             if (error.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: SelectableText(
-                  error,
-                  style: TextStyle(color: colors.error),
+                child: SelectionArea(
+                  child: Text(error, style: TextStyle(color: colors.error)),
                 ),
               ),
             if (status != null && status.storageError.isNotEmpty)
